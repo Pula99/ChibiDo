@@ -1,0 +1,8 @@
+#pragma once
+
+#define IDI_SETUP_ICON       201
+#define IDR_PAYLOAD_EXE      202
+#define IDR_PAYLOAD_README   203
+#define IDR_PAYLOAD_LICENSE  204
+#define IDR_PAYLOAD_FIREWALL 205
+#define IDR_PAYLOAD_NOTES    206

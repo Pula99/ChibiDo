@@ -1,0 +1,15 @@
+build/
+dist/
+out/
+.vs/
+*.obj
+*.res
+*.pdb
+*.ilk
+*.exe
+*.zip
+__pycache__/
+*.pyc
+*.log
+.claude/
+assets/new_asstes/
