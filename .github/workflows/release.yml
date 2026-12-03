@@ -100,3 +100,50 @@ jobs:
         with:
           files: dist/*
           body_path: RELEASE_NOTES.md
+
+      # ---- Upload to Cloudflare R2 (only for version tags like v1.0.6) ----
+      # Needs: secret CLOUDFLARE_API_TOKEN, variables CLOUDFLARE_ACCOUNT_ID and R2_BUCKET.
+      #   releases/<version>/...  -> permanent per-version files (never overwritten)
+      #   latest/...              -> fixed names that always point to the newest release
+      - name: Upload release to Cloudflare R2
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          R2_BUCKET: ${{ vars.R2_BUCKET }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          if (-not $env:CLOUDFLARE_API_TOKEN -or -not $env:CLOUDFLARE_ACCOUNT_ID -or -not $env:R2_BUCKET) {
+            throw "Missing CLOUDFLARE_API_TOKEN secret or CLOUDFLARE_ACCOUNT_ID / R2_BUCKET variables."
+          }
+          $version = $env:GITHUB_REF_NAME   # e.g. v1.0.6
+          $setup = Get-Item "dist/ChibiDo-Setup-$version-win64.exe"
+          $zip   = Get-Item "dist/ChibiDo-$version-win64-portable.zip"
+          $sums  = Get-Item "dist/SHA256SUMS.txt"
+
+          function Put($file, $key, $type, $cache, $disposition) {
+            Write-Host "Uploading $($file.Name) -> $key"
+            $wargs = @("--yes", "wrangler@4", "r2", "object", "put", "$env:R2_BUCKET/$key",
+                      "--file", $file.FullName, "--content-type", $type,
+                      "--cache-control", $cache, "--remote")
+            if ($disposition) { $wargs += @("--content-disposition", $disposition) }
+            & npx @wargs
+            if ($LASTEXITCODE -ne 0) { throw "Upload failed: $key" }
+          }
+
+          $exeType = "application/vnd.microsoft.portable-executable"
+          $immutable = "public, max-age=31536000, immutable"
+          $fresh = "no-cache"
+
+          # Versioned copies (permanent)
+          Put $setup "ChibiDo/releases/$version/$($setup.Name)" $exeType $immutable "attachment"
+          Put $zip   "ChibiDo/releases/$version/$($zip.Name)"   "application/zip" $immutable "attachment"
+          Put $sums  "ChibiDo/releases/$version/SHA256SUMS.txt" "text/plain; charset=utf-8" $immutable $null
+
+          # "latest" copies with fixed names (website links never change)
+          Put $setup "ChibiDo/latest/ChibiDo-Setup-win64.exe"   $exeType $fresh "attachment; filename=`"$($setup.Name)`""
+          Put $zip   "ChibiDo/latest/ChibiDo-win64-portable.zip" "application/zip" $fresh "attachment; filename=`"$($zip.Name)`""
+          Put $sums  "ChibiDo/latest/SHA256SUMS.txt"            "text/plain; charset=utf-8" $fresh $null
+          "$version" | Set-Content -NoNewline latest-version.txt
+          Put (Get-Item latest-version.txt) "ChibiDo/latest/VERSION.txt" "text/plain; charset=utf-8" $fresh $null
