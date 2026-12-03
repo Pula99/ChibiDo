@@ -102,7 +102,7 @@ jobs:
           body_path: RELEASE_NOTES.md
 
       # ---- Upload to Cloudflare R2 (only for version tags like v1.0.6) ----
-      # Needs: secret CLOUDFLARE_API_TOKEN, variables CLOUDFLARE_ACCOUNT_ID and R2_BUCKET.
+      # Needs: CLOUDFLARE_API_TOKEN secret; CLOUDFLARE_ACCOUNT_ID and R2_BUCKET as secrets or variables.
       #   releases/<version>/...  -> permanent per-version files (never overwritten)
       #   latest/...              -> fixed names that always point to the newest release
       - name: Upload release to Cloudflare R2
@@ -110,8 +110,9 @@ jobs:
         shell: pwsh
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          R2_BUCKET: ${{ vars.R2_BUCKET }}
+          # Accepted as either repository secrets or repository variables
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET || vars.R2_BUCKET }}
         run: |
           $ErrorActionPreference = "Stop"
           if (-not $env:CLOUDFLARE_API_TOKEN -or -not $env:CLOUDFLARE_ACCOUNT_ID -or -not $env:R2_BUCKET) {
