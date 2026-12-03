@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="promo.css"><script src="sprite.js"></script>
+<style>
+  .canvas { width: 1600px; height: 640px; text-align: center; }
+  .head { padding-top: 46px; }
+  .title { font-size: 64px; }
+  .tagline { font-size: 26px; margin-top: 8px; }
+  .row { position: absolute; left: 0; right: 0; bottom: 50px; display: flex; justify-content: center; gap: 34px; }
+  .card { width: 272px; padding: 18px 0 20px; border-radius: 28px; background: rgba(255,255,255,0.75);
+          border: 2px solid #f3d3b4; box-shadow: 0 8px 0 #f3d3b4; }
+  .name { font-size: 30px; margin-top: 4px; }
+  .role { font-size: 18px; color: #9a6a45; font-weight: 600; }
+</style></head>
+<body><div class="canvas bg">
+  <div class="head">
+    <div class="title">Meet your companions</div>
+    <div class="tagline">Pick a buddy to cheer you on, and switch any time.</div>
+  </div>
+  <div class="row">
+    <div class="card"><div id="a"></div><div class="name">Samurai</div><div class="role">Slices through quests</div></div>
+    <div class="card"><div id="b"></div><div class="name">Ginger Cat</div><div class="role">Pounces on finished tasks</div></div>
+    <div class="card"><div id="c"></div><div class="name">Dog</div><div class="role">Loyal and always happy</div></div>
+    <div class="card"><div id="d"></div><div class="name">Rabbit</div><div class="role">Quick and bouncy</div></div>
+    <div class="card"><div id="e"></div><div class="name">Black Cat</div><div class="role">Calm and focused</div></div>
+  </div>
+</div>
+<script>
+  place("a", "samurai", 0, 0, 220);
+  place("b", "cat", 0, 0, 220);
+  place("c", "dog", 0, 0, 220);
+  place("d", "rabbit", 0, 0, 220);
+  place("e", "black_cat", 0, 0, 220);
+</script></body></html>

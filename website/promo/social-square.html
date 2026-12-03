@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="promo.css"><script src="sprite.js"></script>
+<style>
+  .canvas { width: 1080px; height: 1080px; text-align: center; }
+  .head { padding-top: 90px; }
+  .brand { font-size: 24px; }
+  .title { font-size: 112px; margin-top: 12px; }
+  .tagline { font-size: 40px; margin-top: 18px; line-height: 1.25; }
+  .s { position: absolute; left: 50%; top: 430px; transform: translateX(-50%); }
+  .list { position: absolute; left: 0; right: 0; bottom: 80px; display: flex; justify-content: center; gap: 16px; font-size: 28px; }
+</style></head>
+<body><div class="canvas bg-dark">
+  <div class="head">
+    <div class="brand">ChibiDo by Taprobana Studios</div>
+    <div class="title">100% offline.</div>
+    <div class="tagline">Your quests never leave your PC.<br>No account · No tracking · No ads</div>
+  </div>
+  <div class="s" id="a"></div>
+  <div class="list"><span class="pill">Free &amp; open source</span><span class="pill">Windows 10 / 11</span></div>
+</div>
+<script>
+  const host = document.getElementById("a");
+  host.appendChild(sprite("black_cat", 0, 0, 400));
+</script></body></html>

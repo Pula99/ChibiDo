@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="promo.css"><script src="sprite.js"></script>
+<style>
+  .canvas { width: 1920px; height: 800px; }
+  .left { position: absolute; left: 130px; top: 150px; width: 820px; }
+  .title { font-size: 168px; }
+  .tagline { font-size: 44px; margin-top: 26px; line-height: 1.25; }
+  .pills { margin-top: 38px; display: flex; gap: 16px; font-size: 26px; }
+  .cta { margin-top: 46px; font-size: 38px; padding: 22px 46px; }
+  .meta { margin-top: 18px; font-size: 22px; color: #9a6a45; font-weight: 600; }
+  .stage { position: absolute; right: 40px; bottom: 70px; width: 1000px; height: 620px; }
+  .ground { position: absolute; left: 0; right: 0; bottom: 40px; height: 34px; border-radius: 50%;
+            background: radial-gradient(ellipse, rgba(120,70,30,0.18), transparent 70%); }
+  .s { position: absolute; }
+  .bamboo { position: absolute; right: 10px; top: 60px; height: 470px; }
+  .bamboo span { width: 46px; height: 52px; }
+  .pct { position: absolute; right: 0px; top: 540px; font-size: 30px; font-weight: 800; color: #6aa84f; }
+</style></head>
+<body><div class="canvas bg">
+  <div class="left">
+    <div class="title">ChibiDo</div>
+    <div class="tagline">Your tiny desktop quest companion.<br>Turn tasks into quests &amp; defeat them!</div>
+    <div class="pills"><span class="pill">🔒 100% offline</span><span class="pill">🪶 ~2 MB</span><span class="pill">🆓 Free &amp; open source</span></div>
+    <div class="cta">⬇ Download for Windows</div>
+    <div class="meta">Windows 10 / 11 · 64-bit · by Taprobana Studios</div>
+  </div>
+  <div class="stage">
+    <div class="ground"></div>
+    <div class="s" id="a" style="left:60px;  top:330px"></div>
+    <div class="s" id="b" style="left:195px; top:270px"></div>
+    <div class="s" id="c" style="left:365px; top:200px"></div>
+    <div class="s" id="d" style="left:565px; top:270px"></div>
+    <div class="s" id="e" style="left:725px; top:330px"></div>
+    <div class="bamboo"><span></span><span></span><span></span><span></span><span></span><span></span><span class="off"></span><span class="off"></span></div>
+    <div class="pct">75%</div>
+  </div>
+</div>
+<script>
+  place("a", "rabbit", 1, 3, 190);
+  place("b", "dog", 2, 3, 230);
+  place("c", "samurai", 2, 3, 290);
+  place("d", "cat", 1, 3, 230, true);
+  place("e", "black_cat", 2, 3, 190, true);
+</script></body></html>

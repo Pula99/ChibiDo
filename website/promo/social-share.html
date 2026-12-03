@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="promo.css"><script src="sprite.js"></script>
+<style>
+  .canvas { width: 1200px; height: 630px; }
+  .left { position: absolute; left: 70px; top: 90px; width: 640px; }
+  .brand { font-size: 20px; }
+  .title { font-size: 120px; margin-top: 10px; }
+  .tagline { font-size: 34px; margin-top: 18px; line-height: 1.25; }
+  .pills { margin-top: 30px; display: flex; flex-wrap: wrap; gap: 12px; font-size: 21px; }
+  .s { position: absolute; }
+</style></head>
+<body><div class="canvas bg">
+  <div class="left">
+    <div class="brand">Taprobana Studios</div>
+    <div class="title">ChibiDo</div>
+    <div class="tagline">A cute offline to-do widget for your Windows desktop.</div>
+    <div class="pills"><span class="pill">🔒 No account, no tracking</span><span class="pill">🆓 Free</span><span class="pill">🐾 5 companions</span></div>
+  </div>
+  <div class="s" id="a" style="left:700px; top:150px"></div>
+  <div class="s" id="b" style="left:900px; top:250px"></div>
+</div>
+<script>
+  place("a", "samurai", 2, 3, 340);
+  place("b", "cat", 1, 3, 280, true);
+</script></body></html>
