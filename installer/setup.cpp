@@ -22,7 +22,7 @@
 namespace {
 
 constexpr wchar_t kAppName[] = L"ChibiDo";
-constexpr wchar_t kVersion[] = L"1.0.1";
+constexpr wchar_t kVersion[] = L"1.0.6";
 constexpr wchar_t kUninstallKey[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\ChibiDo";
 constexpr wchar_t kRunKey[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 
@@ -232,6 +232,16 @@ void SetAutoStartRegistry(bool enable, const std::wstring& exePath) {
         RegDeleteValueW(hKey, kAppName);
     }
     RegCloseKey(hKey);
+
+    // Remove any Task Manager "Startup: Disabled" flag so the choice made here takes effect
+    // (and so uninstall leaves nothing behind).
+    HKEY hApproved = nullptr;
+    if (RegOpenKeyExW(HKEY_CURRENT_USER,
+            L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run",
+            0, KEY_SET_VALUE, &hApproved) == ERROR_SUCCESS) {
+        RegDeleteValueW(hApproved, kAppName);
+        RegCloseKey(hApproved);
+    }
 }
 
 void RegisterUninstallEntry(const std::wstring& installDir, const std::wstring& exePath, const std::wstring& uninstExe) {
@@ -495,7 +505,7 @@ LRESULT CALLBACK SetupWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             SendMessageW(hTitle, WM_SETFONT, reinterpret_cast<WPARAM>(ctx->titleFont), TRUE);
 
             HWND hSub = CreateWindowExW(0, L"STATIC",
-                L"Version 1.0.1  \x2022  Strictly Offline Desktop Companion Widget",
+                L"Version 1.0.6  \x2022  Strictly Offline Desktop Companion Widget",
                 WS_CHILD | WS_VISIBLE,
                 S(84), S(46), S(410), S(20), hwnd, nullptr, ctx->hInst, nullptr);
             SendMessageW(hSub, WM_SETFONT, reinterpret_cast<WPARAM>(ctx->uiFont), TRUE);

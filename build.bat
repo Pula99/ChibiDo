@@ -37,7 +37,7 @@ cl.exe /nologo /std:c++20 /utf-8 /Os /O1 /GL /EHsc /W4 /WX- /guard:cf /GS /DUNIC
     /Fo:build\ ^
     src\main.cpp src\storage.cpp src\desktop_pin.cpp src\samurai_renderer.cpp src\widget_window.cpp ^
     build\app.res ^
-    /link /SUBSYSTEM:WINDOWS /GUARD:CF /CETCOMPAT /DYNAMICBASE /HIGHENTROPYVA /NXCOMPAT /LTCG /OPT:REF /OPT:ICF ^
+    /link /SUBSYSTEM:WINDOWS /MANIFEST:NO /GUARD:CF /CETCOMPAT /DYNAMICBASE /HIGHENTROPYVA /NXCOMPAT /LTCG /OPT:REF /OPT:ICF ^
     user32.lib gdi32.lib d2d1.lib dwrite.lib windowscodecs.lib ole32.lib shell32.lib advapi32.lib kernel32.lib
 
 if errorlevel 1 exit /b 1

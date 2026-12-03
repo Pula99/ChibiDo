@@ -1,7 +1,7 @@
 @echo off
 setlocal enabledelayedexpansion
 
-set "VERSION=1.0.1"
+set "VERSION=1.0.6"
 
 echo === [1/4] Building ChibiDo.exe ===
 cd /d "%~dp0"

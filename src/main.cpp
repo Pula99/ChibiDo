@@ -24,15 +24,31 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int) {
 
     HRESULT hrCom = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
 
-    int exitCode = 0;
-    {
-        chibido::WidgetWindow app;
-        if (app.Create(hInstance)) {
-            exitCode = app.RunMessageLoop();
-        } else {
-            MessageBoxW(nullptr, L"Failed to initialize ChibiDo window.", L"ChibiDo", MB_ICONERROR | MB_OK);
-            exitCode = 1;
+    // When launched at Windows logon, Explorer (taskbar + desktop) may not be ready yet.
+    // Wait up to 60 s for the shell, then give it a moment to finish building the desktop.
+    if (!FindWindowW(L"Shell_TrayWnd", nullptr) || !FindWindowW(L"Progman", nullptr)) {
+        for (int i = 0; i < 120 && (!FindWindowW(L"Shell_TrayWnd", nullptr) || !FindWindowW(L"Progman", nullptr)); ++i) {
+            Sleep(500);
         }
+        Sleep(3000);
+    }
+
+    int exitCode = 0;
+    // If Explorer destroys our window (it was parented to the desktop WorkerW, which Explorer
+    // recreates during logon or after a restart), rebuild the widget instead of silently quitting.
+    constexpr int kMaxRecreates = 10;
+    for (int attempt = 0; attempt <= kMaxRecreates; ++attempt) {
+        chibido::WidgetWindow app;
+        if (!app.Create(hInstance)) {
+            if (attempt == 0) {
+                MessageBoxW(nullptr, L"Failed to initialize ChibiDo window.", L"ChibiDo", MB_ICONERROR | MB_OK);
+            }
+            exitCode = 1;
+            break;
+        }
+        exitCode = app.RunMessageLoop();
+        if (!app.WasDestroyedUnexpectedly()) break;
+        Sleep(2000); // let Explorer finish rebuilding the desktop before re-attaching
     }
 
     if (SUCCEEDED(hrCom)) {

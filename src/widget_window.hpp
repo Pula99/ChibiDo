@@ -29,7 +29,14 @@ public:
     bool Create(HINSTANCE hInstance);
     int RunMessageLoop();
 
+    // True when the window was destroyed without the user asking to exit,
+    // e.g. Explorer recreated the desktop WorkerW parent at logon or restarted.
+    bool WasDestroyedUnexpectedly() const { return destroyedUnexpectedly_; }
+
 private:
+    bool exitRequested_ = false;
+    bool destroyedUnexpectedly_ = false;
+
     enum class HitKind {
         None,
         DragArea,

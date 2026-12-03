@@ -23,7 +23,7 @@ target_compile_definitions(ChibiDo PRIVATE UNICODE _UNICODE NOMINMAX)
 
 if(MSVC)
     target_compile_options(ChibiDo PRIVATE /utf-8 /Os /O1 /GL /W4 /guard:cf /GS)
-    target_link_options(ChibiDo PRIVATE /LTCG /OPT:REF /OPT:ICF /SUBSYSTEM:WINDOWS /GUARD:CF /CETCOMPAT /DYNAMICBASE /HIGHENTROPYVA /NXCOMPAT)
+    target_link_options(ChibiDo PRIVATE /LTCG /OPT:REF /OPT:ICF /SUBSYSTEM:WINDOWS /MANIFEST:NO /GUARD:CF /CETCOMPAT /DYNAMICBASE /HIGHENTROPYVA /NXCOMPAT)
 endif()
 
 # Strictly offline: zero networking libraries linked.

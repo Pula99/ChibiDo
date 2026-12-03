@@ -1,6 +1,6 @@
 ; Optional Inno Setup 6 script for ChibiDo (alternative to native installer/setup.cpp)
 #define MyAppName "ChibiDo"
-#define MyAppVersion "1.0.1"
+#define MyAppVersion "1.0.6"
 #define MyAppPublisher "ChibiDo Open Source"
 #define MyAppExeName "ChibiDo.exe"
 

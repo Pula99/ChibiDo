@@ -19,6 +19,7 @@ constexpr UINT WM_SYNC_ZORDER = WM_APP + 10;
 constexpr UINT_PTR TIMER_ANIM = 1;
 constexpr UINT_PTR TIMER_CARET = 2;
 constexpr UINT_PTR TIMER_IDLE_BLINK = 3;
+constexpr UINT_PTR TIMER_PIN_CHECK = 4;
 
 constexpr UINT CMD_ADD_TASK = 1001;
 constexpr UINT CMD_CLEAR_DEFEATED = 1002;
@@ -290,9 +291,15 @@ bool WidgetWindow::Create(HINSTANCE hInstance) {
 
     state_ = LoadAppState();
     samurai_.SetAvatar(state_.avatar);
-    if (IsStartWithWindowsEnabled() != state_.startWithWindows) {
-        state_.startWithWindows = IsStartWithWindowsEnabled();
+    // On the Windows 11 24H2+ desktop layout the WorkerW mode leaves the widget invisible:
+    // switch such users to Smart Bottom automatically.
+    if (state_.pinMode == PinMode::WorkerW && !DesktopPinManager::IsWorkerWSupported()) {
+        state_.pinMode = PinMode::SmartBottom;
+        SaveAppStateAtomic(state_);
     }
+
+    RepairStartWithWindowsPath();
+    state_.startWithWindows = IsStartWithWindowsEnabled(); // registry is the source of truth
 
     displayedProgress_ = targetProgress_ = startProgress_ = ComputeTargetProgress();
 
@@ -304,7 +311,8 @@ bool WidgetWindow::Create(HINSTANCE hInstance) {
     wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
     wc.lpszClassName = kWndClassName;
     wc.hIcon = LoadIconW(hInstance_, MAKEINTRESOURCEW(IDI_CHIBIDO));
-    if (!RegisterClassExW(&wc)) return false;
+    // The class may already exist when the widget is rebuilt after Explorer destroyed it
+    if (!RegisterClassExW(&wc) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS) return false;
 
     taskbarCreatedMsg_ = RegisterWindowMessageW(L"TaskbarCreated");
 
@@ -347,6 +355,7 @@ bool WidgetWindow::Create(HINSTANCE hInstance) {
     // Start low-overhead patrol/anim timer + periodic idle blink check
     UpdateTimers();
     SetTimer(hwnd_, TIMER_IDLE_BLINK, 4500, nullptr);
+    SetTimer(hwnd_, TIMER_PIN_CHECK, 3000, nullptr); // keep widget attached to a visible desktop layer
     TrimProcessMemory();
     return true;
 }
@@ -405,7 +414,7 @@ LRESULT WidgetWindow::WndProc(UINT msg, WPARAM wParam, LPARAM lParam) {
             auto* wp = reinterpret_cast<WINDOWPOS*>(lParam);
             if (!(wp->flags & SWP_NOZORDER) && state_.pinMode == PinMode::SmartBottom) {
                 if (!pinMgr_.IsDesktopForeground() && !inputFocused_ && editingTaskId_ == 0 && !isDragging_) {
-                    wp->hwndInsertAfter = HWND_BOTTOM;
+                    wp->hwndInsertAfter = pinMgr_.DesktopInsertAfter(); // above desktop, behind apps
                 }
             }
             return 0;
@@ -422,7 +431,7 @@ LRESULT WidgetWindow::WndProc(UINT msg, WPARAM wParam, LPARAM lParam) {
         }
 
         case WM_LBUTTONDOWN: {
-            SetForegroundWindow(hwnd_);
+            pinMgr_.FocusWidget();
             SetFocus(hwnd_);
             float dx = DipFromPx(GET_X_LPARAM(lParam));
             float dy = DipFromPx(GET_Y_LPARAM(lParam));
@@ -563,9 +572,9 @@ LRESULT WidgetWindow::WndProc(UINT msg, WPARAM wParam, LPARAM lParam) {
                     }
                 }
 
-                if (state_.pinMode == PinMode::WorkerW && GetParent(hwnd_) != nullptr) {
+                if (HWND parent = pinMgr_.RealParent()) {
                     POINT pt{ nx, ny };
-                    ScreenToClient(GetParent(hwnd_), &pt);
+                    ScreenToClient(parent, &pt);
                     SetWindowPos(hwnd_, nullptr, pt.x, pt.y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
                 } else {
                     SetWindowPos(hwnd_, nullptr, nx, ny, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
@@ -671,6 +680,8 @@ LRESULT WidgetWindow::WndProc(UINT msg, WPARAM wParam, LPARAM lParam) {
         case WM_TIMER: {
             if (wParam == TIMER_ANIM) {
                 OnAnimTick();
+            } else if (wParam == TIMER_PIN_CHECK) {
+                pinMgr_.EnsurePinned();
             } else if (wParam == TIMER_CARET) {
                 caretVisible_ = !caretVisible_;
                 RenderAndPresent();
@@ -706,7 +717,7 @@ LRESULT WidgetWindow::WndProc(UINT msg, WPARAM wParam, LPARAM lParam) {
         case WM_TRAY_CALLBACK: {
             UINT ev = LOWORD(lParam);
             if (ev == WM_LBUTTONUP) {
-                SetForegroundWindow(hwnd_);
+                pinMgr_.FocusWidget();
                 OpenQuickAdd(true);
                 pinMgr_.SyncZOrder(true);
             } else if (ev == WM_RBUTTONUP || ev == WM_CONTEXTMENU) {
@@ -725,13 +736,13 @@ LRESULT WidgetWindow::WndProc(UINT msg, WPARAM wParam, LPARAM lParam) {
             }
             switch (cmd) {
                 case CMD_ADD_TASK:
-                    SetForegroundWindow(hwnd_);
+                    pinMgr_.FocusWidget();
                     avatarPickerOpen_ = false;
                     OpenQuickAdd(true);
                     pinMgr_.SyncZOrder(true);
                     break;
                 case CMD_OPEN_AVATAR_PICKER:
-                    SetForegroundWindow(hwnd_);
+                    pinMgr_.FocusWidget();
                     OpenQuickAdd(false);
                     avatarPickerOpen_ = true;
                     pinMgr_.SyncZOrder(true);
@@ -746,6 +757,7 @@ LRESULT WidgetWindow::WndProc(UINT msg, WPARAM wParam, LPARAM lParam) {
                     SaveAppStateAtomic(state_);
                     break;
                 case CMD_PIN_WORKERW:
+                    if (!DesktopPinManager::IsWorkerWSupported()) break; // would hide the widget
                     state_.pinMode = PinMode::WorkerW;
                     pinMgr_.SetMode(state_.pinMode);
                     SaveAppStateAtomic(state_);
@@ -754,21 +766,40 @@ LRESULT WidgetWindow::WndProc(UINT msg, WPARAM wParam, LPARAM lParam) {
                     ResetWindowPosition();
                     break;
                 case CMD_START_WIN:
-                    state_.startWithWindows = !state_.startWithWindows;
-                    SetStartWithWindows(state_.startWithWindows);
+                    if (!SetStartWithWindows(!state_.startWithWindows)) {
+                        MessageBoxW(hwnd_,
+                            L"Could not change the Windows start-up setting.\n"
+                            L"Your security software may be blocking it.",
+                            L"ChibiDo", MB_OK | MB_ICONWARNING);
+                    }
+                    state_.startWithWindows = IsStartWithWindowsEnabled(); // reflect what really happened
                     SaveAppStateAtomic(state_);
                     break;
                 case CMD_EXIT:
+                    exitRequested_ = true;
                     DestroyWindow(hwnd_);
                     break;
             }
             return 0;
         }
 
+        case WM_CLOSE:
+            exitRequested_ = true; // user / installer / taskkill asked us to close
+            break;                 // DefWindowProc -> DestroyWindow
+
+        case WM_ENDSESSION:
+            if (wParam) exitRequested_ = true; // Windows is logging off / shutting down
+            break;
+
         case WM_DESTROY: {
+            if (!exitRequested_) {
+                // Destroyed as a child of Explorer's desktop window (WorkerW torn down).
+                destroyedUnexpectedly_ = true;
+            }
             KillTimer(hwnd_, TIMER_ANIM);
             KillTimer(hwnd_, TIMER_CARET);
             KillTimer(hwnd_, TIMER_IDLE_BLINK);
+            KillTimer(hwnd_, TIMER_PIN_CHECK);
             RemoveTrayIcon();
             SaveAppStateAtomic(state_);
             PostQuitMessage(0);
@@ -821,6 +852,9 @@ void WidgetWindow::RenderAndPresent() {
     RECT wrc{};
     GetWindowRect(hwnd_, &wrc);
     POINT ptDst{ wrc.left, wrc.top };
+    if (HWND parent = pinMgr_.RealParent()) {
+        ScreenToClient(parent, &ptDst); // child layered windows use parent-client coordinates
+    }
     SIZE size{ surfPxW_, surfPxH_ };
     POINT ptSrc{ 0, 0 };
     BLENDFUNCTION blend{ AC_SRC_OVER, 0, 255, AC_SRC_ALPHA };
@@ -2322,13 +2356,17 @@ void WidgetWindow::ShowContextMenu(POINT screenPt) {
     }
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, MF_STRING | (state_.pinMode == PinMode::SmartBottom ? MF_CHECKED : 0), CMD_PIN_SMART, L"Pin Mode: Smart Bottom (Win+D Safe)");
-    AppendMenuW(menu, MF_STRING | (state_.pinMode == PinMode::WorkerW ? MF_CHECKED : 0), CMD_PIN_WORKERW, L"Pin Mode: Desktop Layer (WorkerW)");
+    if (DesktopPinManager::IsWorkerWSupported()) {
+        AppendMenuW(menu, MF_STRING | (state_.pinMode == PinMode::WorkerW ? MF_CHECKED : 0), CMD_PIN_WORKERW, L"Pin Mode: Desktop Layer (WorkerW)");
+    } else {
+        AppendMenuW(menu, MF_STRING | MF_GRAYED, CMD_PIN_WORKERW, L"Pin Mode: Desktop Layer (not supported on this Windows)");
+    }
     AppendMenuW(menu, MF_STRING, CMD_RESET_POS, L"Reset Position");
     AppendMenuW(menu, MF_STRING | (state_.startWithWindows ? MF_CHECKED : 0), CMD_START_WIN, L"Start with Windows");
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, MF_STRING, CMD_EXIT, L"Exit ChibiDo");
 
-    SetForegroundWindow(hwnd_);
+    pinMgr_.FocusWidget();
     TrackPopupMenu(menu, TPM_RIGHTBUTTON | TPM_BOTTOMALIGN, screenPt.x, screenPt.y, 0, hwnd_, nullptr);
     PostMessageW(hwnd_, WM_NULL, 0, 0);
     DestroyMenu(menu);
@@ -2336,9 +2374,9 @@ void WidgetWindow::ShowContextMenu(POINT screenPt) {
 
 void WidgetWindow::ResetWindowPosition() {
     POINT pos = DesktopPinManager::GetDefaultBottomRightPosition(surfPxW_, surfPxH_);
-    if (state_.pinMode == PinMode::WorkerW && GetParent(hwnd_) != nullptr) {
+    if (HWND parent = pinMgr_.RealParent()) {
         POINT pt = pos;
-        ScreenToClient(GetParent(hwnd_), &pt);
+        ScreenToClient(parent, &pt);
         SetWindowPos(hwnd_, nullptr, pt.x, pt.y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
     } else {
         SetWindowPos(hwnd_, nullptr, pos.x, pos.y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);

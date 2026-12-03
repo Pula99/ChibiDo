@@ -16,18 +16,18 @@ An ultra-lightweight, strictly offline Windows desktop to-do widget featuring an
 ## Installation
 
 ### Option 1: Windows Installer (Recommended)
-1. Download `ChibiDo-Setup-v1.0.1-win64.exe` from the release/website downloads.
+1. Download `ChibiDo-Setup-v1.0.6-win64.exe` from the release/website downloads.
 2. Run it (no administrator privileges required—defaults to `%LOCALAPPDATA%\Programs\ChibiDo`, with a `Browse...` button to pick any folder).
 3. Uninstall anytime from **Windows Settings → Installed apps → ChibiDo**, **Start Menu → ChibiDo → Uninstall ChibiDo**, or `Uninstall.exe` in the install folder.
 
 ### Option 2: Portable ZIP
-1. Download `ChibiDo-v1.0.1-win64-portable.zip` and extract anywhere.
+1. Download `ChibiDo-v1.0.6-win64-portable.zip` and extract anywhere.
 2. Run `ChibiDo.exe` directly.
 
 ### Verify Download Integrity
 Compare your downloaded file's SHA-256 hash against `SHA256SUMS.txt`:
 ```powershell
-Get-FileHash ChibiDo-Setup-v1.0.1-win64.exe -Algorithm SHA256
+Get-FileHash ChibiDo-Setup-v1.0.6-win64.exe -Algorithm SHA256
 ```
 
 ## Controls
